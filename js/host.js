@@ -24,6 +24,7 @@ function hostHtml(v, small) {
     return `<div class="give"><b>${esc(p.name)}</b><input id="bid${i}" type="number" inputmode="numeric" min="${c.price}" max="${max}" step="100" value="${c.price}" aria-label="${t('stake')}: ${esc(p.name)}">`
       + (max > c.price ? `<button class="blue" data-fill="bid${i}" data-v="${max}">${t('allin')}</button>` : '') + btn(flow({ do: 'bid', id: p.id }), t('play'), 'gold', `data-from="bid${i}"`) + '</div>';
   }).join('') + (small ? '' : qa(c.q, c.a));
+  if (ph === 'free') h = head + `<p class="big">${t('free')}</p><p>${t('answers')}: <b>${esc(nameOf(v, c.solo))}</b>. ${t('freeHint')}</p>` + btn(flow({ do: 'free' }), t('toAsk'), 'gold') + (small ? '' : qa(c.q, c.a));
   if (ph === 'question') {
     const b = v.buzz;
     h = head + qa(c.q, c.a) + media(c.m);

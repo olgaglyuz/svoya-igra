@@ -9,7 +9,8 @@ const RULES = {
     'Верный ответ прибавляет цену вопроса и даёт ход. Неверный отнимает цену, и кнопки включаются снова для остальных.',
     'Кто нажал раньше, чем ведущий включил кнопки, ждёт полторы секунды.',
     'Кот в мешке: вопрос нужно отдать другому игроку. Цену выбирают: самая маленькая или самая большая в раунде.',
-    'Вопрос со ставкой: игроки торгуются вслух, поставить можно не больше своего счёта. Отвечает победитель торгов.',
+    'Вопрос-аукцион: игроки торгуются вслух, поставить можно не больше своего счёта. Отвечает победитель торгов.',
+    'Вопрос от спонсора: отвечает только тот, кто его открыл. Цена удваивается, а за ошибку ничего не снимают.',
     'Следующий раунд начинает тот, у кого меньше всего очков.',
     'В финал проходят все, у кого счёт больше нуля. Они по очереди убирают темы, пока не останется одна, тайно делают ставки на телефонах и за минуту пишут ответ.'],
   en: ['A round has up to six topics with five questions each. They are worth 100–500 in round one, 200–1000 in round two, and more after that.',
@@ -18,6 +19,7 @@ const RULES = {
     'Buzzing before the host opens the buzzers locks you out for a second and a half.',
     'Pig in a poke: the question must be given to another player, for the lowest or the highest value in the round.',
     'Auction: players bid aloud, up to their own score. The highest bidder answers.',
+    'Sponsor question: only the player who opened it answers. The value doubles and a mistake costs nothing.',
     'The player with the lowest score starts the next round.',
     'Everyone with a score above zero plays the final. They take turns removing topics until one is left, bet secretly on their phones and write an answer within a minute.'],
 };
@@ -34,9 +36,9 @@ function startDisplay(demo) {
   let packs = mem.get('sv-packs', null);
   if (!packs?.length) packs = [Packs.demo()];
   let packId = mem.get('sv-pack', null), panel = mem.get('sv-panel', demo), sound = mem.get('sv-sound', true);
-  if (window.EXTRA && !mem.get('sv-extra', 0)) { // готовый набор в пробной версии
+  if (window.EXTRA && mem.get('sv-extra', 0) < 2) { // готовый набор в пробной версии
     const p = { ...Packs.parse(window.EXTRA.text, window.EXTRA.name), id: 'extra' };
-    packs = [p, ...packs.filter(x => x.id !== 'extra')]; packId = 'extra'; mem.set('sv-extra', 1); mem.set('sv-packs', packs);
+    packs = [p, ...packs.map(x => x.id === 'extra' ? { ...x, id: Packs.blank().id, name: x.name + ' (прежний)' } : x)]; packId = 'extra'; mem.set('sv-extra', 2); mem.set('sv-packs', packs);
   }
   const pack = () => packs.find(p => p.id === packId) || packs[0];
   const past = [], acks = [], done = new Set(), last = {}, on = {};
@@ -162,6 +164,7 @@ function startDisplay(demo) {
     if (ph === 'board') return `<section class="board" style="--rows:${v.board.length}">${v.board.map(x => `<h2>${esc(x.n)}</h2>${x.c.map(p => p ? `<b>${p}</b>` : '<b class="gone"></b>').join('')}`).join('')}</section>`;
     if (ph === 'cat') return card(`${esc(c.topic)}`, `${CAT}<h1>${t('cat')}</h1>`, t('catHint'), 'special');
     if (ph === 'bet') return card(`${esc(c.topic)}, ${num(c.price)}`, `<h1>${t('bet')}</h1>`, t('betHint'), 'special');
+    if (ph === 'free') return card(`${esc(c.topic)}, ${num(c.price)}`, `<h1>${t('free')}</h1><p class="was">${t('freeHint')}</p>`, `${t('answers')}: ${esc(nameOf(v, c.solo))}`, 'special');
     if (ph === 'question') {
       const b = v.buzz;
       return card(`${esc(c.topic)}, ${num(c.price)}`, c.m ? `${c.q ? `<p class="q cap">${esc(c.q)}</p>` : ''}<div id="slot"></div>` : `<p class="q ${size(c.q)}">${esc(c.q)}</p>`,

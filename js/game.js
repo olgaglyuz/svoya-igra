@@ -59,7 +59,7 @@ const Game = (() => {
   };
 
   // Команды, которые имеют смысл только на том шаге, который видел ведущий.
-  const FLOW = new Set(['go', 'pick', 'cat', 'bid', 'open', 'right', 'wrong', 'none', 'next', 'endRound', 'gone', 'fask', 'frun', 'fstop', 'judge', 'fend', 'pause']);
+  const FLOW = new Set(['go', 'pick', 'cat', 'free', 'bid', 'open', 'right', 'wrong', 'none', 'next', 'endRound', 'gone', 'fask', 'frun', 'fstop', 'judge', 'fend', 'pause']);
 
   function act(s, c, now) {
     if (FLOW.has(c.do) && c.step !== undefined && c.step !== s.step) return false;
@@ -112,12 +112,14 @@ const Game = (() => {
         s.cur.type = Q(s).type || '';
         if (s.cur.type === 'cat') s.phase = 'cat';
         else if (s.cur.type === 'bet') s.phase = 'bet';
+        else if (s.cur.type === 'free' && P(s, s.chooser)) { s.cur.price *= 2; s.cur.solo = s.chooser; s.phase = 'free'; }
         else ask(s);
         break;
       }
       case 'cat':
         if (s.phase !== 'cat' || !P(s, c.id) || !(c.v > 0)) return false;
         s.cur.solo = c.id; s.cur.price = Math.round(c.v); ask(s); break;
+      case 'free': if (s.phase !== 'free') return false; ask(s); break;
       case 'bid': {
         const p = P(s, c.id), v = Math.round(+c.v);
         if (s.phase !== 'bet' || !p || !(v >= s.cur.price) || v > Math.max(s.cur.price, p.score)) return false;
@@ -139,7 +141,8 @@ const Game = (() => {
         P(s, s.buzz.who).score += s.cur.price; s.chooser = s.buzz.who; s.cur.won = s.buzz.who; reveal(s); break;
       case 'wrong':
         if (s.phase !== 'question' || !P(s, s.buzz.who)) return false;
-        P(s, s.buzz.who).score -= s.cur.price; s.buzz.tried.push(s.buzz.who);
+        if (s.cur.type !== 'free') P(s, s.buzz.who).score -= s.cur.price; // от спонсора: без риска
+        s.buzz.tried.push(s.buzz.who);
         if (s.cur.solo || s.players.every(p => s.buzz.tried.includes(p.id))) reveal(s);
         else openBuzz(s, now, Math.max(5000, s.buzz.left));
         break;

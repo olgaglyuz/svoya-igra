@@ -78,6 +78,7 @@ function startPlayer(room, all) {
     else if (ph === 'board') body = v.chooser === me ? say(t('yourPick')) : say(`${t('chooses')}: ${esc(nameOf(v, v.chooser))}`);
     else if (ph === 'cat') body = say(t('cat'), t('catHint'));
     else if (ph === 'bet') body = say(t('bet'), t('betHint'));
+    else if (ph === 'free') body = say(t('free'), `${t('answers')}: ${esc(nameOf(v, v.cur.solo))}`);
     else if (ph === 'answer') body = say(esc(v.cur.a), t('answer'));
     else if (ph === 'over') { const pos = v.players.filter(x => x.score > p.score).length + 1; body = say(pos === 1 ? t('winner') + '!' : `${pos} / ${v.players.length}`, `${num(p.score)}`); }
     else if (!f.order.includes(me)) body = say(t('notIn'), t('watch'));
