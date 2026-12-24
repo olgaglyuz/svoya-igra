@@ -94,6 +94,7 @@ dialog{border:0;padding:0;border-radius:14px;background:#0c1377;color:#fff;width
 .with-media .main{gap:1.6cqh;padding:2cqh 2cqw}
 .media{display:grid;grid-template-columns:2fr 1fr;gap:8px}.media button{min-height:58px}
 .mrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.mrow select{width:auto}.mrow .btn{max-width:260px;overflow:hidden;overflow-wrap:anywhere}.mrow [type=url]{flex:1 1 200px;width:auto}.mrow .tm{width:92px}
+.tip{grid-column:1/-1;font-size:15px}
 .peekbox{grid-column:1/-1;display:grid;gap:8px;justify-items:start}.peekbox>div{position:relative;width:min(100%,480px);aspect-ratio:16/9;background:#070b45}
 
 /* Пульт */

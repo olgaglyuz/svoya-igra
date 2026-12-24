@@ -1,6 +1,7 @@
 // Наборы вопросов: простой текстовый формат и пробный набор.
 //   # Раунд 1        ## Тема        вопрос | ответ        [кот: тема кота] вопрос | ответ        [ставка] вопрос | ответ
 //   [песня: ссылка 1:05-1:20], [видео: ссылка 0:10-0:25], [картинка: ссылка] перед вопросом
+//   [найти: что приложить] видно только в редакторе
 //   # Финал          Тема | вопрос | ответ
 if (typeof require !== 'undefined') globalThis.Game = require('./game.js');
 const Packs = (() => {
@@ -10,7 +11,7 @@ const Packs = (() => {
   const blank = name => ({ id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name, rounds: [blankRound()], final: [] });
 
   // Метки перед вопросом, можно несколько: [кот: тема] [песня: ссылка 1:05-1:20]
-  const TAG = /^\[(кот|cat|ставка|аукцион|bet|песня|audio|видео|video|картинка|image)(?::\s*([^\]]*))?\]\s*/i;
+  const TAG = /^\[(кот|cat|ставка|аукцион|bet|песня|audio|видео|video|картинка|image|найти|note)(?::\s*([^\]]*))?\]\s*/i;
   const KIND = { песня: 'audio', audio: 'audio', видео: 'video', video: 'video', картинка: 'image', image: 'image' };
   const mark = m => !m?.kind || !(m.id || m.url) ? '' : `[${{ audio: 'песня', video: 'видео', image: 'картинка' }[m.kind]}: ${m.id ? 'file:' + m.id : one(m.url)}${m.from || m.to ? ` ${m.from || 0}${m.to ? '-' + m.to : ''}` : ''}] `;
   function parse(text, name) {
@@ -33,7 +34,8 @@ const Packs = (() => {
         const q = { q: cut[0], a: cut.slice(1).join(' | '), type: '' };
         for (let m; (m = TAG.exec(q.q)); q.q = q.q.slice(m[0].length)) {
           const k = m[1].toLowerCase(), v = (m[2] || '').trim();
-          if (KIND[k]) {
+          if (/^(найти|note)$/.test(k)) q.h = v;
+          else if (KIND[k]) {
             const [, src, from, to] = /^(\S+)(?:\s+([\d:.,]+)\s*(?:[-–—]\s*([\d:.,]+))?)?/.exec(v) || [];
             if (src) q.m = { kind: KIND[k], ...(src.startsWith('file:') ? { id: src.slice(5), name: '' } : { url: src }), from: from || '', to: to || '' };
           } else { q.type = /^(кот|cat)$/.test(k) ? 'cat' : 'bet'; if (v && q.type === 'cat') q.ct = v; }
@@ -46,7 +48,7 @@ const Packs = (() => {
   }
   const one = s => String(s || '').replace(/\s*\n\s*/g, ' ').replace(/\|/g, '/');
   const text = p => p.rounds.map((r, i) => `# ${one(r.name) || 'Раунд ' + (i + 1)}\n` + r.topics.map(t => `## ${one(t.name)}\n` + t.qs.map(q =>
-    (q.type === 'cat' ? `[кот${q.ct ? ': ' + one(q.ct) : ''}] ` : q.type === 'bet' ? '[ставка] ' : '') + mark(q.m) + `${one(q.q)} | ${one(q.a)}`).join('\n')).join('\n\n')).join('\n\n')
+    (q.type === 'cat' ? `[кот${q.ct ? ': ' + one(q.ct) : ''}] ` : q.type === 'bet' ? '[ставка] ' : '') + mark(q.m) + (q.h ? `[найти: ${one(q.h).replace(/\]/g, ')')}] ` : '') + `${one(q.q)} | ${one(q.a)}`).join('\n')).join('\n\n')).join('\n\n')
     + (p.final.length ? '\n\n# Финал\n' + p.final.map(f => `${one(f.topic)} | ${one(f.q)} | ${one(f.a)}`).join('\n') : '') + '\n';
   const count = p => p.rounds.reduce((n, r) => n + r.topics.reduce((m, t) => m + t.qs.filter(Game.filled).length, 0), 0);
 

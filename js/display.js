@@ -34,6 +34,10 @@ function startDisplay(demo) {
   let packs = mem.get('sv-packs', null);
   if (!packs?.length) packs = [Packs.demo()];
   let packId = mem.get('sv-pack', null), panel = mem.get('sv-panel', demo), sound = mem.get('sv-sound', true);
+  if (window.EXTRA && !mem.get('sv-extra', 0)) { // готовый набор в пробной версии
+    const p = { ...Packs.parse(window.EXTRA.text, window.EXTRA.name), id: 'extra' };
+    packs = [p, ...packs.filter(x => x.id !== 'extra')]; packId = 'extra'; mem.set('sv-extra', 1); mem.set('sv-packs', packs);
+  }
   const pack = () => packs.find(p => p.id === packId) || packs[0];
   const past = [], acks = [], done = new Set(), last = {}, on = {};
   let rush = [], rushTimer = null;
