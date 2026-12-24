@@ -109,7 +109,6 @@ dialog{border:0;padding:0;border-radius:14px;background:#0c1377;color:#fff;width
 .yes{background:#0b7a3b;border-color:#3ddc84}.no{background:#b0162a;border-color:#ff7a88}.yes:hover{background:#0f9a4c}.no:hover{background:#d01d34}
 .hboard{display:grid;gap:4px}.hboard p{margin-top:6px;font-weight:600}.hboard div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .hboard button{padding:4px;color:var(--gold);background:var(--blue)}.hboard .sp-cat{border-color:#ff9c5b;border-style:dashed}.hboard .sp-bet{border-color:#fff;border-style:double;border-width:5px}
-.hboard .sp-free{border-color:#3ddc84;border-style:dotted;border-width:4px}
 .give,.man{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #3946b5;padding-top:10px}.give b,.man b{flex:1 1 110px;overflow-wrap:anywhere}.give input,.man input{width:112px;flex:1 1 90px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:inherit}.col{display:grid;gap:8px}.tools{margin:16px 0}
 .people summary,#panel summary{cursor:pointer;padding:10px 0;font-weight:600}.man{margin-bottom:10px}
