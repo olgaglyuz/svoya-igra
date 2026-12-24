@@ -7,7 +7,8 @@ const Game = (() => {
     players: [], chooser: null, used: {}, cur: null, buzz: null, timer: null, fin: null,
   });
   const P = (s, id) => s.players.find(p => p.id === id);
-  const filled = q => !!(q && q.q && q.q.trim());
+  const hasMedia = q => !!(q?.m?.kind && (q.m.id || q.m.url));
+  const filled = q => !!(q && (q.q && q.q.trim() || hasMedia(q)));
   const cells = (s, r = s.round) => s.pack.rounds[r].topics.flatMap((t, ti) => t.qs.map((q, qi) => filled(q) && !s.used[`${r}.${ti}.${qi}`] ? [ti, qi] : null).filter(Boolean));
   const Q = s => s.pack.rounds[s.cur.r].topics[s.cur.t].qs[s.cur.q];
   const finals = s => (s.pack.final || []).filter(f => filled(f));
@@ -22,8 +23,9 @@ const Game = (() => {
     s.buzz.open = true; s.buzz.who = null; s.buzz.up = false; s.buzz.id++; s.buzz.at = now;
     s.timer = { kind: 'think', total: s.set.think * 1000, end: now + ms };
   };
-  const reveal = s => { s.phase = 'answer'; s.timer = null; if (s.buzz) s.buzz.open = false; };
-  const ask = s => { s.phase = 'question'; s.timer = null; s.buzz = { id: (s.buzz?.id || 0) + 1, open: false, who: null, tried: [], order: [], up: false, read: true }; };
+  const hush = s => { if (s.cur?.play) s.cur.play.on = false; };
+  const reveal = s => { hush(s); s.phase = 'answer'; s.timer = null; if (s.buzz) s.buzz.open = false; };
+  const ask = s => { s.phase = 'question'; s.timer = null; s.buzz = { id: (s.buzz?.id || 0) + 1, open: false, who: null, tried: [], order: [], up: false, read: true }; if (hasMedia(Q(s))) s.cur.play = { on: false, n: 0 }; };
 
   const sprinkle = pack => { // спецвопросы, если автор набора их не расставил
     pack.rounds.forEach((r, ri) => {
@@ -130,7 +132,7 @@ const Game = (() => {
       case 'buzz': // c.order: [{id, ms}], первый отвечает
         if (s.phase !== 'question' || !s.buzz.open || !s.timer.end || !c.order.length || s.buzz.tried.includes(c.order[0].id)) return false;
         s.buzz.left = Math.max(0, left(s.timer, now) );
-        s.buzz.open = false; s.buzz.order = c.order; s.buzz.who = c.order[0].id;
+        s.buzz.open = false; s.buzz.order = c.order; s.buzz.who = c.order[0].id; hush(s);
         run(s, 'ans', s.set.ans, now); break;
       case 'right':
         if (s.phase !== 'question' || !P(s, s.buzz.who)) return false;
@@ -142,6 +144,13 @@ const Game = (() => {
         else openBuzz(s, now, Math.max(5000, s.buzz.left));
         break;
       case 'none': if (s.phase !== 'question' || s.buzz.who) return false; reveal(s); break;
+      case 'media': { // op: play, pause, again, end
+        const m = s.cur?.play;
+        if (s.phase !== 'question' || !m) return false;
+        if (c.op === 'again' || c.op === 'end') m.n++;
+        m.on = c.op === 'play' || c.op === 'again';
+        return true;
+      }
       case 'timeup': if (!s.buzz?.open) return false; s.buzz.open = false; s.buzz.up = true; s.timer = { ...s.timer, end: 0, left: 0 }; break;
       case 'pause':
         if (!s.timer) return false;
@@ -203,6 +212,7 @@ const Game = (() => {
       const q = Q(s), topic = s.pack.rounds[s.cur.r].topics[s.cur.t].name;
       v.cur = { t: s.cur.t, i: s.cur.q, price: s.cur.price, type: s.cur.type, solo: s.cur.solo, won: s.cur.won, topic: s.cur.type === 'cat' && q.ct || topic };
       if (s.phase === 'question' || s.phase === 'answer' || host) v.cur.q = q.q;
+      if (s.cur.play) v.cur.m = { kind: q.m.kind, ...s.cur.play };
       if (s.phase === 'answer' || host) v.cur.a = q.a;
     }
     if (s.fin) {
@@ -218,6 +228,6 @@ const Game = (() => {
     }
     return v;
   }
-  return { create, act, view, left, hold, price, filled };
+  return { create, act, view, left, hold, hush, price, filled };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

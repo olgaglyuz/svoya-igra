@@ -29,6 +29,7 @@ function startDisplay(demo) {
   if (!room?.host) mem.set('sv-room', room = { id: rnd(9), all: rnd(16), host: rnd(16) });
   let s = mem.get('sv-game', null) || Game.create();
   if (s.timer) Game.hold(s, Date.now());
+  Game.hush(s);
   LANG = s.lang;
   let packs = mem.get('sv-packs', null);
   if (!packs?.length) packs = [Packs.demo()];
@@ -62,6 +63,7 @@ function startDisplay(demo) {
       const ids = new Set(u.c.players.map(p => p.id)), bid = Math.max(s.buzz?.id || 0, u.c.buzz?.id || 0) + 1;
       s = { ...u.c, pack: u.pack, seq: s.seq, step: s.step + 1, set: s.set, lang: s.lang, players: [...u.c.players, ...s.players.filter(p => !ids.has(p.id))] };
       if (s.buzz) s.buzz.id = bid;
+      Game.hush(s);
       return changed();
     }
     if (c.do === 'start') c = { do: 'start', pack: pack() };
@@ -72,7 +74,7 @@ function startDisplay(demo) {
     }
     const before = snap(), was = s.phase;
     if (!Game.act(s, c, Date.now())) return;
-    if (!['set', 'lang', 'fbet', 'join'].includes(c.do)) { past.push(before); if (past.length > 40) past.shift(); }
+    if (!['set', 'lang', 'fbet', 'join', 'media'].includes(c.do)) { past.push(before); if (past.length > 40) past.shift(); }
     if (c.do === 'open' || s.phase !== was) clearRush();
     if (c.do === 'right' || c.do === 'judge' && c.ok) beep([523, 659, 784], .11);
     if (c.do === 'wrong' || c.do === 'judge' && c.ok === false) beep([196, 147], .22);
@@ -158,8 +160,8 @@ function startDisplay(demo) {
     if (ph === 'bet') return card(`${esc(c.topic)}, ${num(c.price)}`, `<h1>${t('bet')}</h1>`, t('betHint'), 'special');
     if (ph === 'question') {
       const b = v.buzz;
-      return card(`${esc(c.topic)}, ${num(c.price)}`, `<p class="q ${size(c.q)}">${esc(c.q)}</p>`,
-        `<p class="${b.who ? 'who' : ''}">${b.who ? `${t('answers')}: ${esc(nameOf(v, b.who))}` : b.open ? t('press') : b.up ? t('timeup') : c.solo ? `${t('answers')}: ${esc(nameOf(v, c.solo))}` : t('ready')}</p>${v.timer ? clock(v) : ''}`, b.open ? 'live' : b.who ? 'taken' : '');
+      return card(`${esc(c.topic)}, ${num(c.price)}`, c.m ? `${c.q ? `<p class="q cap">${esc(c.q)}</p>` : ''}<div id="slot"></div>` : `<p class="q ${size(c.q)}">${esc(c.q)}</p>`,
+        `<p class="${b.who ? 'who' : ''}">${b.who ? `${t('answers')}: ${esc(nameOf(v, b.who))}` : b.open ? t('press') : b.up ? t('timeup') : c.solo ? `${t('answers')}: ${esc(nameOf(v, c.solo))}` : t('ready')}</p>${v.timer ? clock(v) : ''}`, (b.open ? 'live' : b.who ? 'taken' : '') + (c.m ? ' with-media' : ''));
     }
     if (ph === 'answer') return card(t('answer'), `<p class="q a ${size(c.a)}">${esc(c.a)}</p><p class="was">${esc(c.q)}</p>`, c.won ? `${esc(nameOf(v, c.won))} +${num(c.price)}` : t('nobodyKnew'));
     if (ph === 'ftopics') return card(t('final'), `<ol class="topics">${f.topics.map((x, i) => `<li class="${f.gone.includes(i) ? 'gone' : ''}">${esc(x)}</li>`).join('')}</ol>`, `${t('removes')}: ${esc(nameOf(v, f.turn))}`);
@@ -181,8 +183,23 @@ function startDisplay(demo) {
       <button data-u="edit">${t('edit')}</button><button class="gold" data-u="start" ${v.players.length ? '' : 'disabled'}>${t('start')}</button></div></section>`;
   const bar = () => `<nav>${demo ? '' : `<button data-u="remote">${t('remote')}</button>`}<button data-u="panel" aria-pressed="${panel}">${t('panel')}</button><button data-u="settings">${t('settings')}</button><button data-u="rules">${t('rules')}</button><button data-u="sound" aria-pressed="${sound}">${t('sound')}</button><button data-u="full">${t('full')}</button></nav>`;
 
-  app.innerHTML = '<main id="stage"></main><aside id="panel"></aside><div id="bar"></div>';
-  const [stageEl, panelEl, barEl] = app.children;
+  app.innerHTML = '<main id="stage"></main><aside id="panel"></aside><div id="bar"></div><div id="media"></div>';
+  const [stageEl, panelEl, barEl, mediaEl] = app.children;
+  const player = new Media.Player(mediaEl, { end: () => command({ do: 'media', op: 'end' }) });
+  addEventListener('pointerdown', () => player.tap());
+  const place = () => { // проигрыватель держим ровно над местом, оставленным для него в карточке
+    const b = stageEl.querySelector('#slot')?.getBoundingClientRect();
+    mediaEl.hidden = !b;
+    if (b) Object.assign(mediaEl.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+  };
+  const spot = new ResizeObserver(place); spot.observe(stageEl);
+  stageEl.addEventListener('animationend', place);
+  function showMedia() {
+    const c = s.phase === 'question' && s.cur;
+    if (!c?.play) { if (player.key) player.clear(); return place(); }
+    player.load(s.pack.rounds[c.r].topics[c.t].qs[c.q].m, `${s.ep}.${c.r}.${c.t}.${c.q}`);
+    player.set(c.play.on, c.play.n); place();
+  }
   function draw() {
     document.title = t('title'); document.documentElement.lang = LANG;
     const v = Game.view(s, on, true), ph = s.phase;
@@ -190,7 +207,7 @@ function startDisplay(demo) {
     const show = panel && ph !== 'lobby';
     document.body.classList.toggle('with-panel', show);
     if (paint(panelEl, show ? hostHtml({ ...v, undo: past.length > 0 }, true) : '') || show) syncScores(panelEl, v);
-    paint(barEl, bar());
+    paint(barEl, bar()); showMedia();
     tickTimers(s.timer, 0);
   }
   hostClicks(panelEl, command);
@@ -205,7 +222,7 @@ function startDisplay(demo) {
     const u = b.dataset.u;
     if (u === 'start') command({ do: 'start' });
     if (u === 'kick') command({ do: 'kick', id: b.dataset.id });
-    if (u === 'edit') { app.hidden = true; startEditor(packs, pack().id, (list, id) => { packs = list; packId = id; mem.set('sv-pack', id); app.hidden = false; draw(); }, demo); }
+    if (u === 'edit') { app.hidden = true; startEditor(packs, pack().id, (list, id) => { packs = list; packId = id; mem.set('sv-pack', id); app.hidden = false; Media.sweep(Media.ids([...packs, s.pack])); draw(); }, demo); }
     if (u === 'remote') modal(`<h2>${t('remote')}</h2><div class="qr">${qrs.h}</div><p>${t('hostScan')}</p><button data-u="copy">${t('copy')}</button>`);
     if (u === 'copy') navigator.clipboard?.writeText(links.h).then(() => b.textContent = t('copied'), () => {});
     if (u === 'panel') { panel = !panel; mem.set('sv-panel', panel); draw(); }

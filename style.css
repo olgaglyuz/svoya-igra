@@ -21,7 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 .center h1{font-size:clamp(40px,12vw,72px)}
 
 /* Большой экран */
-.tv{background:radial-gradient(70% 90% at 50% 0,#3a50ff,transparent 70%),linear-gradient(#1a27c4,var(--deep))}
+.tv{background:radial-gradient(70% 90% at 50% 0,#3a50ff,transparent 70%) fixed,linear-gradient(#1a27c4,var(--deep)) fixed}
 .tv #app{height:100%;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 .tv.with-panel #app{grid-template-columns:minmax(0,1fr) min(380px,40vw)}
 #stage{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,20px);padding:clamp(12px,2vw,28px);overflow:auto;container-type:size}
@@ -80,6 +80,22 @@ dialog{border:0;padding:0;border-radius:14px;background:#0c1377;color:#fff;width
 .sheet{padding:24px;display:grid;gap:12px}.sheet h2{font-size:32px}.sheet .qr{background:#fff;padding:16px;border-radius:10px}.sheet .qr svg{margin:0 auto}
 .check{display:flex;gap:10px;align-items:flex-start}.rules{display:grid;gap:9px;list-style:disc;padding-left:1.2em}
 
+/* Песня, видео, картинка */
+#media{position:fixed;z-index:1}
+#media,.peekbox>div{overflow:hidden;border-radius:10px}
+.box{position:absolute;inset:0}.box img,.box video{display:block;width:100%;height:100%;object-fit:contain}
+/* у YouTube название видео стоит у верхнего края: прячем края, чтобы не подсказывать ответ */
+.yt .box{inset:-70px 0;pointer-events:none}.yt iframe{width:100%;height:100%;border:0}
+.cover{position:absolute;inset:0;display:grid;place-items:center;background:#1a27c0}.cover svg{height:min(100%,420px);width:100%}
+.video.begun:not(.yt) .cover,.video.on .cover{display:none}
+.audio.on .cover svg{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.msg{position:absolute;inset:auto 0 0;background:var(--gold);color:#10134a;padding:.6em 1em;font-size:20px;font-weight:600;text-align:center;cursor:pointer}
+.q.cap{font-size:clamp(20px,min(3cqw,5.4cqh),48px)}#slot{flex:1;align-self:stretch;min-height:120px}
+.with-media .main{gap:1.6cqh;padding:2cqh 2cqw}
+.media{display:grid;grid-template-columns:2fr 1fr;gap:8px}.media button{min-height:58px}
+.mrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.mrow select{width:auto}.mrow .btn{max-width:260px;overflow:hidden;overflow-wrap:anywhere}.mrow [type=url]{flex:1 1 200px;width:auto}.mrow .tm{width:92px}
+.peekbox{grid-column:1/-1;display:grid;gap:8px;justify-items:start}.peekbox>div{position:relative;width:min(100%,480px);aspect-ratio:16/9;background:#070b45}
+
 /* Пульт */
 .host{max-width:680px;margin:auto;padding:14px max(14px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
 .hmain{display:grid;gap:12px}.hmain .big{font-size:30px}.hmain>button{min-height:58px;font-size:20px}
@@ -120,7 +136,7 @@ dialog{border:0;padding:0;border-radius:14px;background:#0c1377;color:#fff;width
 #note{font-size:15px;color:var(--dim)}#note.bad{color:#ffb3bb}
 #editor section{display:grid;gap:10px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tabs [aria-pressed=true]{background:var(--gold);color:#10134a;border-color:var(--gold)}
 .topic{background:#0c1377;border-radius:10px;padding:0 14px}.topic[open]{padding-bottom:14px}.topic summary{cursor:pointer;padding:14px 0;font:500 22px/1.2 var(--big);display:flex;justify-content:space-between}
-fieldset{border:0;margin:14px 0;padding:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 160px;gap:8px;align-items:start}legend{font:700 22px/1.4 var(--big);color:var(--gold);padding:0}fieldset [id^=c]{grid-column:1/-1}
+fieldset{border:0;margin:14px 0;padding:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 160px;gap:8px;align-items:start}legend{font:700 22px/1.4 var(--big);color:var(--gold);padding:0}fieldset>[id^=c]{grid-column:1/-1}
 .fin{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr) auto}
 @media(max-width:720px){fieldset,.fin{grid-template-columns:minmax(0,1fr)}.tv.with-panel #app{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr)}.with-panel #stage{min-height:62vh}#editor header{position:static}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

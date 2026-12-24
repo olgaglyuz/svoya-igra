@@ -7,6 +7,7 @@ function hostHtml(v, small) {
   const c = v.cur, f = v.fin, ph = v.phase;
   const secret = txt => small ? `<button class="peek" type="button"><span>${t('seeAnswer')}</span><b>${esc(txt)}</b></button>` : `<p class="secret"><small>${t('answer')}</small>${esc(txt)}</p>`;
   const qa = (q, a) => (small ? '' : `<p class="hq">${esc(q)}</p>`) + secret(a);
+  const media = m => !m ? '' : m.kind === 'image' ? `<p class="hint">${t('mPic')}</p>` : `<div class="media">${btn({ do: 'media', op: m.on ? 'pause' : 'play' }, t(m.on ? 'mPause' : 'mPlay_' + m.kind), 'blue')}${btn({ do: 'media', op: 'again' }, t('mAgain'))}</div>`;
   const head = c ? `<p class="htop"><b>${esc(c.topic)}</b><span>${num(c.price)}</span></p>` : '';
   let h = '';
   if (ph === 'lobby') h = `<p class="big">${t('players')}: ${v.players.length}</p>` + (v.players.length ? btn({ do: 'start' }, t('start'), 'gold') : `<p>${t('nobody')}</p>`);
@@ -25,7 +26,7 @@ function hostHtml(v, small) {
   }).join('') + (small ? '' : qa(c.q, c.a));
   if (ph === 'question') {
     const b = v.buzz;
-    h = head + qa(c.q, c.a);
+    h = head + qa(c.q, c.a) + media(c.m);
     if (b.who) {
       h += `<p class="who">${t('answers')}: <b>${esc(nameOf(v, b.who))}</b></p>` + clock(v) + `<div class="pair">${btn(flow({ do: 'right' }), t('right'), 'yes')}${btn(flow({ do: 'wrong' }), t('wrong'), 'no')}</div>`;
     } else {
